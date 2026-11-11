@@ -10,7 +10,7 @@ import { SceneBoundary, supportsWebGL, textureUrl, toSceneSticker, whenIdle, typ
 import type { SceneSticker } from "@/components/hero/sticker-body";
 import { useI18n } from "@/i18n/client";
 import { format } from "@/i18n/format";
-import type { Sticker } from "@/lib/types";
+import type { PackKind, Sticker } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { stickerBounds, stickerCorners } from "@/lib/sticker-layout";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
@@ -27,7 +27,8 @@ export interface StickerViewerProps {
   stickers: Sticker[];
   index: number;
   onIndexChange: (index: number) => void;
-  material: string;
+  kind: PackKind;
+  material: string | null;
   /** Full-screen variant shown inside the dialog. */
   expanded?: boolean;
   /** When false the WebGL scene is not mounted (e.g. while the full-screen viewer owns the GPU). */
@@ -42,6 +43,7 @@ export function StickerViewer({
   stickers,
   index,
   onIndexChange,
+  kind,
   material,
   expanded = false,
   live = true,
@@ -50,6 +52,7 @@ export function StickerViewer({
   className,
 }: StickerViewerProps) {
   const { t } = useI18n();
+  const words = t.kinds[kind];
   const count = stickers.length;
   const current = stickers[index];
   const [gl, setGl] = useState<GlState>("idle");
@@ -78,7 +81,7 @@ export function StickerViewer({
     return () => observer.disconnect();
   }, []);
 
-  const sceneSticker = useMemo<SceneSticker>(() => toSceneSticker(current), [current]);
+  const sceneSticker = useMemo<SceneSticker>(() => toSceneSticker(current, kind), [current, kind]);
   const bounds = useMemo(() => stickerBounds(stickers), [stickers]);
   const preload = useMemo(
     () => [stickers[(index + 1) % count], stickers[(index - 1 + count) % count]].map(textureUrl),
@@ -112,7 +115,7 @@ export function StickerViewer({
         ref={stageRef}
         role="group"
         aria-roledescription="3D sticker viewer"
-        aria-label={format(t.viewer.stage, { name: current.name })}
+        aria-label={format(words.stage, { name: current.name })}
         tabIndex={0}
         onPointerDown={(event) => {
           if (event.button !== 0 || !sceneVisible) return;
@@ -136,7 +139,9 @@ export function StickerViewer({
           "relative flex-1 select-none overflow-hidden bg-card outline-offset-[-2px]",
           expanded ? "touch-none" : "touch-pan-y",
           sceneVisible && (dragging ? "cursor-grabbing" : "cursor-grab"),
-          expanded ? "min-h-0" : "aspect-square max-h-[72svh] w-full sm:aspect-[5/4]",
+          expanded
+            ? "min-h-0"
+            : cn("max-h-[72svh] w-full sm:aspect-[5/4]", bounds.height > bounds.width ? "aspect-[4/5]" : "aspect-square"),
         )}
       >
         <CropMarks className="inset-3 z-10" />
@@ -181,14 +186,20 @@ export function StickerViewer({
           </SceneBoundary>
         )}
 
-        <p className="label pointer-events-none absolute left-6 top-6 z-10 flex items-center gap-2 text-ink">
+        <p className="label pointer-events-none absolute left-6 top-6 z-10 flex items-center gap-2 text-ink max-sm:left-5 max-sm:top-5 max-sm:text-[0.5625rem]">
           <span aria-hidden className="size-1.5 bg-accent" />
           {pad(index + 1)} / {pad(count)}
         </p>
-        <p className="label pointer-events-none absolute right-6 top-6 z-10 text-right text-ink" aria-live="polite">
+        <p
+          className="label pointer-events-none absolute right-6 top-6 z-10 text-right text-ink max-sm:right-5 max-sm:top-5 max-sm:text-[0.5625rem]"
+          aria-live="polite"
+        >
           {current.name}
         </p>
-        <p className="label pointer-events-none absolute bottom-6 left-6 z-10 text-muted" aria-hidden>
+        <p
+          className="label pointer-events-none absolute bottom-6 left-6 z-10 text-muted max-sm:bottom-5 max-sm:left-5 max-sm:text-[0.5625rem]"
+          aria-hidden
+        >
           {gl === "unsupported" ? (
             t.viewer.unavailable
           ) : (
@@ -201,10 +212,10 @@ export function StickerViewer({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-4">
-        <button type="button" onClick={() => go(-1)} className={iconButton} aria-label={t.viewer.previous}>
+        <button type="button" onClick={() => go(-1)} className={iconButton} aria-label={words.previous}>
           <ChevronLeft aria-hidden strokeWidth={1.5} className="size-5" />
         </button>
-        <button type="button" onClick={() => go(1)} className={iconButton} aria-label={t.viewer.next}>
+        <button type="button" onClick={() => go(1)} className={iconButton} aria-label={words.next}>
           <ChevronRight aria-hidden strokeWidth={1.5} className="size-5" />
         </button>
         {gl !== "unsupported" && (
@@ -232,7 +243,7 @@ export function StickerViewer({
           )}
         </div>
       </div>
-      <PrintNote material={material} copy={t.print} className="mt-3 text-xs" />
+      {material && <PrintNote material={material} kind={kind} t={t} className="mt-3 text-xs" />}
     </div>
   );
 }

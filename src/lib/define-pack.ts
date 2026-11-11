@@ -1,5 +1,5 @@
 import type { Localized } from "@/i18n/config";
-import type { Currency, ImageAsset, PackSpec, StickerPack } from "./types";
+import type { Currency, ImageAsset, PackKind, PackSpec, StickerPack } from "./types";
 
 export interface StickerInput {
   /** File name inside `assets.dir`, e.g. "01.png" or "01.jpg". */
@@ -15,6 +15,10 @@ export interface PackInput {
   slug: string;
   code: string;
   name: string;
+  /** Defaults to "stickers". The items of a pack are listed under `stickers` either way. */
+  kind?: PackKind;
+  /** Keeps the pack in the data but off the site. */
+  hidden?: boolean;
   /** Written in every site language (uz, ru, en). */
   description: Localized;
   /** Explore filter label. Packs that belong together must use identical wording in every language. */
@@ -24,8 +28,10 @@ export interface PackInput {
   uzumUrl: string | null;
   coverImage?: ImageAsset | null;
   featured?: boolean;
-  /** Print stock. Defaults to the standard STICKDOOM paper. */
+  /** Print stock. Sticker packs default to the standard STICKDOOM paper; other kinds show none unless set. */
   material?: Localized;
+  /** Real print size of each item in centimetres, when they all share one size. */
+  size?: { width: number; height: number };
   /** Die-cut corner radius in image pixels. Defaults to 0 (square-cut corners). */
   cornerRadius?: number;
   /**
@@ -89,6 +95,9 @@ export function definePack(input: PackInput): StickerPack {
   if (!(cornerRadius >= 0)) {
     throw new Error(`[packs] "${slug}": cornerRadius must be zero or a positive number of pixels.`);
   }
+  if (input.size && !(input.size.width > 0 && input.size.height > 0)) {
+    throw new Error(`[packs] "${slug}": size must be a positive width and height in centimetres.`);
+  }
 
   const dir = input.assets.dir.replace(/\/$/, "");
   const sized = input.stickers.map((sticker) => ({
@@ -97,21 +106,25 @@ export function definePack(input: PackInput): StickerPack {
     height: sticker.height ?? input.assets.height,
   }));
   const widest = Math.max(...sized.map((sticker) => sticker.width));
+  const kind = input.kind ?? "stickers";
 
   return {
     id: slug,
     slug,
     code: input.code,
     name: input.name,
+    kind,
+    hidden: input.hidden ?? false,
     description: input.description,
     category: input.category,
-    stickerCount: input.stickers.length,
+    itemCount: input.stickers.length,
     price: input.price,
     currency: input.currency ?? "UZS",
     uzumUrl: input.uzumUrl || null,
     coverImage: input.coverImage ?? null,
     featured: input.featured ?? false,
-    material: input.material ?? DEFAULT_MATERIAL,
+    material: input.material ?? (kind === "stickers" ? DEFAULT_MATERIAL : null),
+    size: input.size ?? null,
     specs: input.specs ?? [],
     stickers: sized.map((sticker, index) => ({
       id: `${slug}-${String(index + 1).padStart(2, "0")}`,

@@ -2,6 +2,9 @@ import type { Localized } from "@/i18n/config";
 
 export type Currency = "UZS";
 
+/** What a pack contains. Photocards are printed cards, not stickers: no adhesive backing. */
+export type PackKind = "stickers" | "photocards";
+
 export interface ImageAsset {
   src: string;
   width: number;
@@ -25,16 +28,19 @@ export interface PackSpec {
   value: string;
 }
 
-/** A fully resolved sticker pack, as consumed by the UI. */
+/** A fully resolved pack, as consumed by the UI. Its items are stickers or photocards (`kind`). */
 export interface StickerPack {
   id: string;
   slug: string;
   /** Short catalog code, e.g. "SD—01". */
   code: string;
   name: string;
+  kind: PackKind;
+  /** Kept in the data but left out of every page, listing and count. */
+  hidden: boolean;
   description: Localized;
   category: Localized;
-  stickerCount: number;
+  itemCount: number;
   /** Price in whole currency units. `null` hides the price. */
   price: number | null;
   currency: Currency;
@@ -43,8 +49,10 @@ export interface StickerPack {
   /** Optional dedicated cover. When `null`, a cover is composed from the stickers. */
   coverImage: ImageAsset | null;
   featured: boolean;
-  /** What the stickers are printed on, e.g. "135gsm glossy photo paper". */
-  material: Localized;
+  /** What the items are printed on, e.g. "135gsm glossy photo paper". `null` when not specified. */
+  material: Localized | null;
+  /** Real print size of each item in centimetres. `null` when not specified. */
+  size: { width: number; height: number } | null;
   specs: PackSpec[];
   stickers: Sticker[];
 }

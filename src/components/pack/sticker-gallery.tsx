@@ -6,7 +6,7 @@ import { Box } from "lucide-react";
 import { stickerShadow } from "@/components/packs/pack-cover";
 import { useI18n } from "@/i18n/client";
 import { format } from "@/i18n/format";
-import type { Sticker } from "@/lib/types";
+import type { PackKind, Sticker } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { stickerBounds, stickerCorners } from "@/lib/sticker-layout";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
@@ -17,13 +17,16 @@ const pad = (value: number) => String(value).padStart(2, "0");
 export function StickerGallery({
   stickers,
   packName,
+  kind,
   material,
 }: {
   stickers: Sticker[];
   packName: string;
-  material: string;
+  kind: PackKind;
+  material: string | null;
 }) {
   const { t } = useI18n();
+  const words = t.kinds[kind];
   const [index, setIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const bounds = stickerBounds(stickers);
@@ -64,13 +67,14 @@ export function StickerGallery({
           stickers={stickers}
           index={index}
           onIndexChange={setIndex}
+          kind={kind}
           material={material}
           live={!expanded}
           onExpand={() => setExpanded(true)}
         />
       </div>
 
-      <ul className="mt-10 grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4">
+      <ul className="mt-6 grid grid-cols-4 gap-2 sm:mt-10 sm:gap-4">
         {stickers.map((sticker, i) => {
           const active = i === index;
           return (
@@ -78,13 +82,13 @@ export function StickerGallery({
               <button
                 type="button"
                 onClick={() => select(i)}
-                aria-label={format(t.viewer.thumb, { index: i + 1, name: sticker.name })}
+                aria-label={format(words.thumb, { index: i + 1, name: sticker.name })}
                 aria-pressed={active}
                 className="group block w-full text-left"
               >
                 <span
                   className={cn(
-                    "relative block bg-card px-[14%] py-[12%] outline outline-1 -outline-offset-1 transition-[outline-color] duration-300",
+                    "relative block bg-card p-[9%] outline outline-1 -outline-offset-1 transition-[outline-color] duration-300 sm:px-[14%] sm:py-[12%]",
                     active ? "outline-ink" : "outline-transparent",
                   )}
                 >
@@ -94,7 +98,7 @@ export function StickerGallery({
                       alt={sticker.alt}
                       width={sticker.width}
                       height={sticker.height}
-                      sizes="(min-width: 1280px) 11vw, (min-width: 1024px) 13vw, (min-width: 640px) 18vw, 28vw"
+                      sizes="(min-width: 1280px) 11vw, (min-width: 1024px) 13vw, (min-width: 640px) 18vw, 22vw"
                       loading={i < 8 ? "eager" : "lazy"}
                       className={cn(
                         "h-auto transition-transform duration-500 ease-out-expo group-hover:-translate-y-1 group-hover:-rotate-2",
@@ -107,13 +111,14 @@ export function StickerGallery({
                     aria-hidden
                     strokeWidth={1.5}
                     className={cn(
-                      "absolute right-2 top-2 size-3.5 text-ink transition-opacity",
+                      "absolute right-2 top-2 size-3.5 text-ink transition-opacity max-sm:hidden",
                       active ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
                     )}
                   />
                 </span>
-                <span className="label mt-2.5 flex justify-between gap-2 text-muted">
-                  <span className={cn("truncate", active ? "text-ink" : "text-ink/80")}>{sticker.name}</span>
+                {/* On phones the four-up grid is too narrow for names; the viewer above shows the selected one. */}
+                <span className="label mt-1.5 flex justify-between gap-2 text-muted sm:mt-2.5">
+                  <span className={cn("truncate max-sm:hidden", active ? "text-ink" : "text-ink/80")}>{sticker.name}</span>
                   <span>{pad(i + 1)}</span>
                 </span>
               </button>
@@ -124,7 +129,7 @@ export function StickerGallery({
 
       <dialog
         ref={dialogRef}
-        aria-label={format(t.viewer.dialog, { name: packName })}
+        aria-label={format(words.dialog, { name: packName })}
         onClose={() => setExpanded(false)}
         className="fixed inset-0 z-[100] m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink/50 open:flex open:flex-col"
       >
@@ -133,6 +138,7 @@ export function StickerGallery({
             stickers={stickers}
             index={index}
             onIndexChange={setIndex}
+            kind={kind}
             material={material}
             expanded
             onClose={() => setExpanded(false)}

@@ -19,7 +19,7 @@ export async function PackCard({ pack, eager = false }: { pack: StickerPack; eag
         href={href}
         prefetch
         aria-label={format(t.pack.viewDetails, { name: pack.name })}
-        className="group relative block aspect-4/5 overflow-hidden bg-card transition-[transform,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_24px_40px_-28px_rgba(17,17,17,0.45)]"
+        className="group relative block aspect-square overflow-hidden bg-card sm:aspect-4/5 transition-[transform,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_24px_40px_-28px_rgba(17,17,17,0.45)]"
       >
         <PackCoverFan pack={pack} sizes={packCardSizes} eager={eager} />
         <span className="label absolute left-4 top-4 text-ink">{pack.code}</span>
@@ -40,7 +40,8 @@ export async function PackCard({ pack, eager = false }: { pack: StickerPack; eag
           <Price pack={pack} className="shrink-0" amountClassName="text-sm" />
         </div>
         <p className="label mt-2 text-muted">
-          {count(locale, pack.stickerCount, t.common.stickers)} · {pack.material[locale]}
+          {count(locale, pack.itemCount, t.kinds[pack.kind].count)}
+          {pack.material && ` · ${pack.material[locale]}`}
         </p>
         <p className="mt-3 line-clamp-2 text-[0.9375rem] leading-relaxed text-muted">{pack.description[locale]}</p>
         <div className="mt-auto flex gap-2 pt-5">

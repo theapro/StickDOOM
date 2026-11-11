@@ -2,7 +2,7 @@
 
 import { getImageProps } from "next/image";
 import { Component, type ReactNode } from "react";
-import type { Sticker } from "@/lib/types";
+import type { PackKind, Sticker } from "@/lib/types";
 import type { SceneSticker } from "./sticker-body";
 
 export type GlState = "idle" | "loading" | "ready" | "unsupported";
@@ -36,13 +36,14 @@ export function textureUrl(sticker: Sticker) {
     .src;
 }
 
-export function toSceneSticker(sticker: Sticker): SceneSticker {
+export function toSceneSticker(sticker: Sticker, kind: PackKind = "stickers"): SceneSticker {
   return {
     id: sticker.id,
     textureUrl: textureUrl(sticker),
     aspect: sticker.width / sticker.height,
     radius: sticker.radius,
     scale: sticker.scale,
+    backing: kind === "stickers" ? "liner" : "plain",
   };
 }
 

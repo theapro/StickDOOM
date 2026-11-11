@@ -130,8 +130,13 @@ export function applyPaperBend(shader: THREE.WebGLProgramParametersWithUniforms,
     .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.z += uBend * position.x * position.x;");
 }
 
-/** Release-liner texture for the back of every sticker: paper tone, repeated wordmark, split line. */
-export function createBackingTexture(aspect: number, maxAnisotropy: number) {
+export type BackingStyle = "liner" | "plain";
+
+/**
+ * Back of the item. "liner": the sticker's release liner (paper tone, repeated wordmark, split line).
+ * "plain": bare card stock, for prints whose real back design isn't modelled.
+ */
+export function createBackingTexture(aspect: number, maxAnisotropy: number, style: BackingStyle = "liner") {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = Math.round(512 / aspect);
@@ -148,6 +153,10 @@ export function createBackingTexture(aspect: number, maxAnisotropy: number) {
 
   ctx.fillStyle = "#ecebe6";
   ctx.fillRect(0, 0, width, height);
+  if (style === "plain") {
+    texture.needsUpdate = true;
+    return texture;
+  }
 
   ctx.save();
   ctx.translate(width / 2, height / 2);

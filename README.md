@@ -32,19 +32,22 @@ npm run typecheck   # TypeScript
 | Site text (uz / ru / en)   | `src/i18n/dictionaries/`               |
 | Language routing           | `src/proxy.ts`, `src/i18n/config.ts`   |
 | Design tokens, typography  | `src/app/globals.css`                  |
-| Sticker images             | `public/sticker-packs/<slug>/`         |
+| Sticker images             | `public/sticker-packs/sd-NN-<name>/`   |
+| Photocard images           | `public/photocard/sd-NN-<name>/`       |
 
 ## Adding a sticker pack
 
-1. **Add the images.** Create `public/sticker-packs/<slug>/` and put the original sticker files in it (PNG with transparency, JPG or WebP). Don't crop or stretch them; the site keeps the original aspect ratio. Name them in display order, e.g. `01.png`, `02.png`.
+1. **Add the images.** Create a folder named after the pack's code, e.g. `public/sticker-packs/sd-05-night-market/` (photocards go in `public/photocard/`), and put the original files in it (PNG with transparency, JPG or WebP). Don't crop or stretch them; the site keeps the original aspect ratio. The order on the site is the order of the `stickers` list, not the file names.
 2. **Note the pixel size.** If all stickers are the same size, you only need it once. If one differs, give that sticker its own `width`/`height`.
 3. **Add an entry** to the `packs` array in `src/data/packs.ts`:
 
    ```ts
    definePack({
      slug: "night-market",            // URL: /uz/pack/night-market, /ru/…, /en/… (lowercase kebab-case, unique)
-     code: "SD—02",                   // short catalogue code shown on cards
+     code: "SD—05",                   // short catalogue code shown on cards (unique)
      name: "Night Market",            // the pack name is the same in every language
+     kind: "stickers",                // optional; "stickers" (default) or "photocards"
+     hidden: false,                   // optional; true keeps the pack in the data but off the site
      description: {                   // one or two sentences, in each language
        uz: "…",
        ru: "…",
@@ -56,11 +59,12 @@ npm run typecheck   # TypeScript
      uzumUrl: null,                   // see "Uzum Market links" below
      coverImage: null,                // optional; otherwise a cover is composed from the stickers
      featured: true,                  // featured packs are listed first on the homepage
-     material: { uz: "…", ru: "…", en: "…" }, // optional; defaults to 135gsm glossy photo paper
+     material: { uz: "…", ru: "…", en: "…" }, // optional; sticker packs default to 135gsm glossy photo paper
+     size: { width: 3.5, height: 3.5 }, // optional; printed size of each item in cm, shown on the pack page
     cornerRadius: 0,                 // optional; die-cut corner radius in image pixels (0 = square corners)
     trueToScale: false,              // optional; true keeps the stickers' real size differences
      specs: [{ label: "Size", value: "…" }], // optional extra rows on the pack page
-     assets: { dir: "/sticker-packs/night-market", width: 600, height: 800 },
+     assets: { dir: "/sticker-packs/sd-05-night-market", width: 600, height: 800 },
      stickers: [
        { file: "01.png", name: "Lantern", alt: "Red paper lantern with a gold tassel" },
        { file: "02.png", name: "Noodle Cat", alt: "Cat slurping noodles from a bowl", width: 640, height: 640 },
@@ -74,13 +78,15 @@ Things to know:
 
 - **Order.** Packs appear in the order they're listed. That is the "Featured" sort on `/explore` and the order on the homepage.
 - **Homepage.** It covers every pack: featured packs first, then the rest, up to 8, with a "View all packs" link when there are more. With 1–2 packs it uses a large spotlight layout; from 3 packs on it switches to a card grid. A "More collections coming soon" tile fills the grid until there are 8 packs.
-- **3D hero.** It shows 18 stickers taken in turn from every pack (first sticker of each pack, then the second, and so on), each labelled with its pack.
+- **3D hero.** It shows 18 stickers taken in turn from every sticker pack (first sticker of each pack, then the second, and so on), each labelled with its pack. Photocard sets are not shown there.
+- **Photocards.** A pack with `kind: "photocards"` lists its cards under `stickers` like any other pack, but the site calls them photocards everywhere (counts, labels, the 3D viewer), the 3D back is plain card instead of a sticker liner, and no paper note is shown unless you set `material`. The print note wording for each kind is in `kinds.<kind>.print` in the dictionaries.
+- **Hiding a pack.** `hidden: true` removes the pack from every page, list, search, count and the hero; its page returns 404. Its images and data stay in place, so setting it back to `false` restores it.
 - **Sticker shape and size.** Stickers are square-cut unless the pack sets `cornerRadius`; the 3D model, shadows and every preview then follow the rounded cut. Images with different pixel sizes can set `width`/`height` per sticker. Set `trueToScale: true` only when all images were exported at the same print resolution: the stickers are then shown at their real sizes relative to each other (otherwise each one is shown at the same width).
 - **Paper.** `material` is shown on cards, on the pack page and in the "Previews are enlarged…" print note, so customers know the stickers are thin, flexible paper rather than thick vinyl.
 - **Alt text.** Write `alt` as a short description of what the sticker shows; screen-reader users rely on it. Sticker names and alt text are written once (in English) and shown in every language.
 - **Cover image.** `coverImage` is optional: `{ src, width, height, alt }`. Only set it if you have a real photo or artwork of the pack.
 
-`definePack` checks the data when the site builds or runs in dev, and stops with a clear error if a slug is malformed or duplicated, a pack has no stickers, a price isn't a positive whole number, or an Uzum link isn't valid.
+`definePack` checks the data when the site builds or runs in dev, and stops with a clear error if a slug is malformed or duplicated, two visible packs share a code, a pack has no stickers, a price isn't a positive whole number, or an Uzum link isn't valid.
 
 ## Uzum Market links
 

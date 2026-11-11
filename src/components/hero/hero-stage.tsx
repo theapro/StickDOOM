@@ -39,7 +39,7 @@ export function HeroStage({ stickers }: { stickers: HeroSticker[] }) {
   const playing = count > 1;
   const running = playing && !dragging && inView && pageVisible;
 
-  const sceneStickers = useMemo<SceneSticker[]>(() => stickers.map(toSceneSticker), [stickers]);
+  const sceneStickers = useMemo<SceneSticker[]>(() => stickers.map((sticker) => toSceneSticker(sticker)), [stickers]);
 
   const go = useCallback((step: number) => setActive((index) => wrapIndex(index + step, count)), [count]);
 
@@ -158,11 +158,11 @@ export function HeroStage({ stickers }: { stickers: HeroSticker[] }) {
           </SceneBoundary>
         )}
 
-        <div className="label pointer-events-none absolute left-6 top-6 z-10 flex items-center gap-2 text-ink">
+        <div className="label pointer-events-none absolute left-6 top-6 z-10 flex items-center gap-2 text-ink max-sm:left-5 max-sm:top-5 max-sm:text-[0.5625rem]">
           <span aria-hidden className="size-1.5 bg-accent" />
           {position}
         </div>
-        <p className="label pointer-events-none absolute right-6 top-6 z-10 flex flex-col items-end gap-1.5 text-right text-muted">
+        <p className="label pointer-events-none absolute right-6 top-6 z-10 flex flex-col items-end gap-1.5 text-right text-muted max-sm:right-5 max-sm:top-5 max-sm:gap-1 max-sm:text-[0.5625rem]">
           <span className="text-ink">
             <span className="sr-only">{format(t.hero.position, { index: active + 1, count })}</span>
             {current.name}

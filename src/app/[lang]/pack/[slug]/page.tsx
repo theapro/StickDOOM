@@ -12,7 +12,7 @@ import { SectionHead } from "@/components/ui/section-head";
 import { siteConfig } from "@/config/site";
 import { count, format } from "@/i18n/format";
 import { getI18n, languageAlternates } from "@/i18n/server";
-import { getAllPacks, getOtherPacks, getPackBySlug } from "@/lib/catalog";
+import { formatSize, getAllPacks, getOtherPacks, getPackBySlug } from "@/lib/catalog";
 
 type Props = PageProps<"/[lang]/pack/[slug]">;
 
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!pack) return { title: t.pack.notFound };
   const cover = pack.coverImage ?? pack.stickers[0];
   return {
-    title: `${pack.name} — ${count(locale, pack.stickerCount, t.common.stickers)}`,
+    title: `${pack.name} — ${count(locale, pack.itemCount, t.kinds[pack.kind].count)}`,
     description: pack.description[locale],
     alternates: languageAlternates(locale, `/pack/${pack.slug}`),
     openGraph: {
@@ -52,14 +52,17 @@ async function PackDetail({ params }: Pick<Props, "params">) {
   const pack = getPackBySlug(slug);
   if (!pack) notFound();
   const { locale, t, href } = await getI18n();
-  const material = pack.material[locale];
+  const material = pack.material?.[locale] ?? null;
+  const kind = t.kinds[pack.kind];
+  const size = formatSize(pack.size, locale, t.pack.cm);
   const marketplace = siteConfig.marketplace;
 
   const others = getOtherPacks(pack.slug);
   const facts = [
     { label: t.pack.code, value: pack.code },
-    { label: t.pack.stickers, value: String(pack.stickerCount) },
-    { label: t.pack.paper, value: material },
+    { label: kind.label, value: String(pack.itemCount) },
+    ...(size ? [{ label: t.pack.size, value: size }] : []),
+    ...(material ? [{ label: t.pack.paper, value: material }] : []),
     { label: t.pack.category, value: pack.category[locale] },
     ...pack.specs,
   ];
@@ -80,47 +83,64 @@ async function PackDetail({ params }: Pick<Props, "params">) {
         </ol>
       </nav>
 
-      <div className="mt-8 grid gap-12 lg:grid-cols-12 lg:gap-14">
-        <section aria-label={format(t.pack.stickersIn, { name: pack.name })} className="order-2 lg:order-1 lg:col-span-7">
-          <StickerGallery stickers={pack.stickers} packName={pack.name} material={material} />
-        </section>
-
-        <aside className="order-1 lg:order-2 lg:col-span-5">
-          <div className="lg:sticky lg:top-[calc(var(--header-h)+2rem)]">
-            <p className="label flex items-center gap-2.5 text-muted">
-              <span aria-hidden className="size-1.5 bg-accent" />
-              {pack.code} — {pack.category[locale]}
-            </p>
-            <h1 className="type-h1 mt-5 text-[clamp(3rem,6.2vw,6rem)]">{pack.name}</h1>
-            <p className="type-lead mt-6 max-w-md text-muted">{pack.description[locale]}</p>
-
-            <div className="mt-8 flex items-baseline justify-between border-y border-line py-5">
-              <span className="label text-muted">{t.pack.price}</span>
-              <Price pack={pack} amountClassName="text-2xl" />
+      {/* Below lg the aside dissolves (`contents`) so the stickers sit between the title and the details. */}
+      <div className="mt-6 grid gap-8 md:mt-8 lg:grid-cols-12 lg:gap-14">
+        <aside className="contents lg:order-2 lg:col-span-5 lg:block">
+          <div className="contents lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:block">
+            <div className="order-1">
+              <p className="label flex items-center gap-2.5 text-muted">
+                <span aria-hidden className="size-1.5 bg-accent" />
+                {pack.code} — {pack.category[locale]}
+              </p>
+              <h1 className="type-h1 mt-4 text-[clamp(2.125rem,6.2vw,6rem)] md:mt-5">{pack.name}</h1>
             </div>
 
-            <dl className="divide-y divide-line border-b border-line">
-              {facts.map((fact) => (
-                <div key={fact.label} className="flex justify-between gap-6 py-3">
-                  <dt className="label text-muted">{fact.label}</dt>
-                  <dd className="text-right text-[0.9375rem]">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="order-3">
+              <p className="type-lead max-w-md text-muted lg:mt-6">{pack.description[locale]}</p>
 
-            <PrintNote material={material} copy={t.print} className="mt-6 border-l-2 border-accent pl-4 text-sm" />
+              <div className="mt-8 flex items-baseline justify-between border-y border-line py-5">
+                <span className="label text-muted">{t.pack.price}</span>
+                <Price pack={pack} amountClassName="text-2xl" />
+              </div>
 
-            <div className="mt-8 grid gap-2">
-              <BuyButton pack={pack} size="lg" label={format(t.pack.buyOn, { marketplace })} className="w-full" />
-              <Link href={href("/explore")} className={buttonClasses({ variant: "secondary", size: "lg", className: "w-full" })}>
-                {t.pack.back}
-              </Link>
+              <dl className="divide-y divide-line border-b border-line">
+                {facts.map((fact) => (
+                  <div key={fact.label} className="flex justify-between gap-6 py-3">
+                    <dt className="label text-muted">{fact.label}</dt>
+                    <dd className="text-right text-[0.9375rem]">{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {/* Below lg the viewer's own copy of this note is enough. */}
+              {material && (
+                <PrintNote
+                  material={material}
+                  kind={pack.kind}
+                  t={t}
+                  className="mt-6 border-l-2 border-accent pl-4 text-sm max-lg:hidden"
+                />
+              )}
+
+              <div className="mt-8 grid gap-2">
+                <BuyButton pack={pack} size="lg" label={format(t.pack.buyOn, { marketplace })} className="w-full" />
+                <Link
+                  href={href("/explore")}
+                  className={buttonClasses({ variant: "secondary", size: "lg", className: "w-full" })}
+                >
+                  {t.pack.back}
+                </Link>
+              </div>
+              <p className="mt-5 text-sm leading-relaxed text-muted">
+                {format(pack.uzumUrl ? t.pack.orderNote : t.pack.unlistedNote, { marketplace })}
+              </p>
             </div>
-            <p className="mt-5 text-sm leading-relaxed text-muted">
-              {format(pack.uzumUrl ? t.pack.orderNote : t.pack.unlistedNote, { marketplace })}
-            </p>
           </div>
         </aside>
+
+        <section aria-label={format(kind.itemsIn, { name: pack.name })} className="order-2 lg:order-1 lg:col-span-7">
+          <StickerGallery stickers={pack.stickers} packName={pack.name} kind={pack.kind} material={material} />
+        </section>
       </div>
 
       {others.length > 0 && (

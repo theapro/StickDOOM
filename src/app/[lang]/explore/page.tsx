@@ -5,9 +5,9 @@ import { PackCard } from "@/components/packs/pack-card";
 import { SectionHead } from "@/components/ui/section-head";
 import { siteConfig } from "@/config/site";
 import { locales } from "@/i18n/config";
-import { count, format } from "@/i18n/format";
+import { format } from "@/i18n/format";
 import { getI18n, languageAlternates } from "@/i18n/server";
-import { getAllPacks, getCategories, getTotalStickerCount } from "@/lib/catalog";
+import { getAllPacks, getCatalogSummary, getCategories } from "@/lib/catalog";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
@@ -44,7 +44,7 @@ export default async function ExplorePage() {
       <SectionHead
         index="SD"
         label={t.home.catalog}
-        meta={`${count(locale, packs.length, t.common.packs)} · ${count(locale, getTotalStickerCount(), t.common.stickers)}`}
+        meta={getCatalogSummary(locale, t)}
       />
       <div className="mb-12 mt-10 grid gap-6 md:mb-16 md:mt-14 lg:grid-cols-12 lg:items-end">
         <h1 className="type-h1 lg:col-span-8">

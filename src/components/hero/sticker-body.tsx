@@ -4,7 +4,13 @@ import { useCallback, useEffect, useMemo, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import { applyPaperBend, createBackingTexture, createStickerGeometry, type StickerGeometry } from "./sticker-geometry";
+import {
+  applyPaperBend,
+  createBackingTexture,
+  createStickerGeometry,
+  type BackingStyle,
+  type StickerGeometry,
+} from "./sticker-geometry";
 
 export interface SceneSticker {
   id: string;
@@ -14,7 +20,11 @@ export interface SceneSticker {
   radius: number;
   /** Print size relative to the other stickers in the scene. */
   scale: number;
+  /** "liner" for stickers (branded release liner), "plain" for cards with an unprinted back. */
+  backing: BackingStyle;
 }
+
+type Shape = Pick<SceneSticker, "aspect" | "radius" | "backing">;
 
 export interface SharedResources {
   geometry: StickerGeometry;
@@ -22,18 +32,18 @@ export interface SharedResources {
 }
 
 /** Stickers with the same key share geometry and backing. */
-export const shapeKey = (sticker: Pick<SceneSticker, "aspect" | "radius">) => `${sticker.aspect}|${sticker.radius}`;
+export const shapeKey = (sticker: Shape) => `${sticker.aspect}|${sticker.radius}|${sticker.backing}`;
 
 function createResources(key: string, maxAnisotropy: number): SharedResources {
-  const [aspect, radius] = key.split("|").map(Number);
+  const [aspect, radius, backing] = key.split("|");
   return {
-    geometry: createStickerGeometry(aspect, radius),
-    backing: createBackingTexture(aspect, maxAnisotropy),
+    geometry: createStickerGeometry(Number(aspect), Number(radius)),
+    backing: createBackingTexture(Number(aspect), maxAnisotropy, backing as BackingStyle),
   };
 }
 
 /** Geometry and backing texture for one sticker shape; disposed with the scene. */
-export function useSharedResources(sticker: Pick<SceneSticker, "aspect" | "radius">): SharedResources {
+export function useSharedResources(sticker: Shape): SharedResources {
   const gl = useThree((state) => state.gl);
   const key = shapeKey(sticker);
   const resources = useMemo(() => createResources(key, gl.capabilities.getMaxAnisotropy()), [key, gl]);

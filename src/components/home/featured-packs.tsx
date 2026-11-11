@@ -3,9 +3,9 @@ import { PackCard } from "@/components/packs/pack-card";
 import { PackSpotlight } from "@/components/packs/pack-spotlight";
 import { ButtonLink } from "@/components/ui/button";
 import { SectionHead } from "@/components/ui/section-head";
-import { count, format } from "@/i18n/format";
+import { format } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
-import { getAllPacks, getHomePacks, getTotalStickerCount } from "@/lib/catalog";
+import { getAllPacks, getCatalogSummary, getHomePacks } from "@/lib/catalog";
 
 /** With fewer than this many packs, each one gets the wide spotlight layout instead of a card. */
 const GRID_THRESHOLD = 3;
@@ -21,7 +21,7 @@ export async function FeaturedPacks() {
       <SectionHead
         index="01"
         label={t.home.collection}
-        meta={`${count(locale, total, t.common.packs)} · ${count(locale, getTotalStickerCount(), t.common.stickers)}`}
+        meta={getCatalogSummary(locale, t)}
       />
 
       <div className="mt-10 grid gap-6 md:mt-14 lg:grid-cols-12 lg:items-end">

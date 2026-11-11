@@ -22,7 +22,7 @@ export async function PackSpotlight({ pack }: { pack: StickerPack }) {
           className="mx-auto max-w-[30rem]"
         />
         <figcaption className="sr-only">
-          {format(t.pack.allStickers, { count: pack.stickerCount, name: pack.name })}
+          {format(t.kinds[pack.kind].all, { count: pack.itemCount, name: pack.name })}
         </figcaption>
       </figure>
 
@@ -33,7 +33,7 @@ export async function PackSpotlight({ pack }: { pack: StickerPack }) {
         </div>
 
         <div className="mt-12 lg:mt-auto">
-          <h3 id={`spotlight-${pack.slug}`} className="type-h2 text-[clamp(2.5rem,4.6vw,4.25rem)]">
+          <h3 id={`spotlight-${pack.slug}`} className="type-h2 text-[clamp(2rem,4.6vw,4.25rem)]">
             {pack.name}
           </h3>
           <p className="type-lead mt-5 max-w-md text-muted">{pack.description[locale]}</p>
@@ -41,8 +41,8 @@ export async function PackSpotlight({ pack }: { pack: StickerPack }) {
 
         <dl className="mt-10 grid grid-cols-3 border-y border-line py-4">
           <div>
-            <dt className="label text-muted">{t.pack.stickers}</dt>
-            <dd className="mt-2 font-display text-lg font-medium">{pack.stickerCount}</dd>
+            <dt className="label text-muted">{t.kinds[pack.kind].label}</dt>
+            <dd className="mt-2 font-display text-lg font-medium">{pack.itemCount}</dd>
           </div>
           <div>
             <dt className="label text-muted">{t.pack.category}</dt>
