@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Box } from "lucide-react";
 import { stickerShadow } from "@/components/packs/pack-cover";
+import { ProtectedImage } from "@/components/ui/protected-image";
 import { useI18n } from "@/i18n/client";
 import { format } from "@/i18n/format";
 import type { PackKind, Sticker } from "@/lib/types";
@@ -74,6 +74,7 @@ export function StickerGallery({
         />
       </div>
 
+      {stickers.length > 1 && (
       <ul className="mt-6 grid grid-cols-4 gap-2 sm:mt-10 sm:gap-4">
         {stickers.map((sticker, i) => {
           const active = i === index;
@@ -93,13 +94,14 @@ export function StickerGallery({
                   )}
                 >
                   <span className="grid place-items-center" style={{ aspectRatio: `${bounds.width} / ${bounds.height}` }}>
-                    <Image
+                    <ProtectedImage
                       src={sticker.src}
                       alt={sticker.alt}
                       width={sticker.width}
                       height={sticker.height}
                       sizes="(min-width: 1280px) 11vw, (min-width: 1024px) 13vw, (min-width: 640px) 18vw, 22vw"
                       loading={i < 8 ? "eager" : "lazy"}
+                      frameClassName="block"
                       className={cn(
                         "h-auto transition-transform duration-500 ease-out-expo group-hover:-translate-y-1 group-hover:-rotate-2",
                         stickerShadow,
@@ -126,6 +128,7 @@ export function StickerGallery({
           );
         })}
       </ul>
+      )}
 
       <dialog
         ref={dialogRef}

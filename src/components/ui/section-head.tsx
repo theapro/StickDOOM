@@ -13,11 +13,11 @@ export function SectionHead({
   className?: string;
 }) {
   return (
-    <div className={cn("label flex items-center gap-4 text-muted", className)}>
-      <span className="text-ink">[{index}]</span>
-      <span>{label}</span>
-      <span aria-hidden className="h-px flex-1 bg-line" />
-      {meta && <span>{meta}</span>}
+    <div className={cn("label flex items-center gap-3 text-muted sm:gap-4", className)}>
+      <span className="shrink-0 text-ink">[{index}]</span>
+      <span className="shrink-0">{label}</span>
+      <span aria-hidden className="h-px min-w-4 flex-1 bg-line" />
+      {meta && <span className="min-w-0 truncate text-right">{meta}</span>}
     </div>
   );
 }

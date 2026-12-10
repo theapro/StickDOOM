@@ -1,5 +1,11 @@
 import type { Localized } from "@/i18n/config";
-import type { Currency, ImageAsset, PackKind, PackSpec, StickerPack } from "./types";
+import type {
+  Currency,
+  ImageAsset,
+  PackKind,
+  PackSpec,
+  StickerPack,
+} from "./types";
 
 export interface StickerInput {
   /** File name inside `assets.dir`, e.g. "01.png" or "01.jpg". */
@@ -9,6 +15,10 @@ export interface StickerInput {
   /** Override when a sticker's pixel size differs from the pack default. */
   width?: number;
   height?: number;
+  /** Reverse design, a file inside `assets.dir`. The 3D viewer shows it when the item is flipped. */
+  backFile?: string;
+  /** Alt text for `backFile`. Defaults to a short "back of {name}" line. */
+  backAlt?: string;
 }
 
 export interface PackInput {
@@ -87,16 +97,25 @@ export function definePack(input: PackInput): StickerPack {
   if (input.stickers.length === 0) {
     throw new Error(`[packs] "${slug}" has no stickers.`);
   }
-  if (input.price !== null && (!Number.isInteger(input.price) || input.price <= 0)) {
-    throw new Error(`[packs] "${slug}": price must be a positive integer or null.`);
+  if (
+    input.price !== null &&
+    (!Number.isInteger(input.price) || input.price <= 0)
+  ) {
+    throw new Error(
+      `[packs] "${slug}": price must be a positive integer or null.`,
+    );
   }
   if (input.uzumUrl) assertUzumUrl(slug, input.uzumUrl);
   const cornerRadius = input.cornerRadius ?? 0;
   if (!(cornerRadius >= 0)) {
-    throw new Error(`[packs] "${slug}": cornerRadius must be zero or a positive number of pixels.`);
+    throw new Error(
+      `[packs] "${slug}": cornerRadius must be zero or a positive number of pixels.`,
+    );
   }
   if (input.size && !(input.size.width > 0 && input.size.height > 0)) {
-    throw new Error(`[packs] "${slug}": size must be a positive width and height in centimetres.`);
+    throw new Error(
+      `[packs] "${slug}": size must be a positive width and height in centimetres.`,
+    );
   }
 
   const dir = input.assets.dir.replace(/\/$/, "");
@@ -134,7 +153,17 @@ export function definePack(input: PackInput): StickerPack {
       name: sticker.name,
       alt: sticker.alt,
       scale: input.trueToScale ? sticker.width / widest : 1,
-      radius: Math.min(cornerRadius, sticker.width / 2, sticker.height / 2) / sticker.width,
+      radius:
+        Math.min(cornerRadius, sticker.width / 2, sticker.height / 2) /
+        sticker.width,
+      back: sticker.backFile
+        ? {
+            src: `${dir}/${sticker.backFile}`,
+            width: sticker.width,
+            height: sticker.height,
+            alt: sticker.backAlt ?? `Back of ${sticker.name}`,
+          }
+        : null,
     })),
   };
 }

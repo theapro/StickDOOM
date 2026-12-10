@@ -23,7 +23,7 @@ export async function SiteFooter() {
   const { t, href } = await getI18n();
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="shell grid gap-12 py-14 md:grid-cols-12 md:py-20">
+      <div className="shell grid gap-10 py-12 sm:gap-12 sm:py-14 md:grid-cols-12 md:py-20">
         <div className="md:col-span-6">
           <Link href={href("/")} aria-label={format(t.common.homeLink, { name: siteConfig.name })} className="inline-flex">
             <Mark className="size-8" />
@@ -35,8 +35,13 @@ export async function SiteFooter() {
           <h2 className="label mb-4 text-ink">{t.footer.shop}</h2>
           <ul className="space-y-2 text-muted">
             <li>
-              <Link href={href("/explore")} className={linkClass}>
-                {t.nav.explore}
+              <Link href={href("/explore/stickers")} className={linkClass}>
+                {t.explore.tabs.stickers}
+              </Link>
+            </li>
+            <li>
+              <Link href={href("/explore/posters")} className={linkClass}>
+                {t.explore.tabs.posters}
               </Link>
             </li>
             <li>

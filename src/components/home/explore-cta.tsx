@@ -3,12 +3,12 @@ import { ArrowRight } from "lucide-react";
 import { SectionHead } from "@/components/ui/section-head";
 import { count } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
-import { getAllPacks, getCategories } from "@/lib/catalog";
+import { getCategories, getPacksForTab } from "@/lib/catalog";
 
 export async function ExploreCta() {
   const { locale, t, href } = await getI18n();
-  const packs = getAllPacks().length;
-  const categories = getCategories(locale).length;
+  const packs = getPacksForTab("stickers");
+  const categories = getCategories(locale, packs).length;
 
   return (
     <section aria-labelledby="explore-heading" className="border-y border-line bg-ink text-paper">
@@ -16,11 +16,11 @@ export async function ExploreCta() {
         <SectionHead
           index="02"
           label={t.home.catalog}
-          meta={`${count(locale, packs, t.common.packs)} · ${count(locale, categories, t.common.categories)}`}
+          meta={`${count(locale, packs.length, t.common.packs)} · ${count(locale, categories, t.common.categories)}`}
           className="text-paper/60 [&>span:first-child]:text-paper [&>span[aria-hidden]]:bg-paper/20"
         />
         <Link
-          href={href("/explore")}
+          href={href("/explore/stickers")}
           className="group mt-10 flex flex-col gap-8 focus-visible:outline-paper md:mt-14 md:flex-row md:items-end md:justify-between"
         >
           <h2 id="explore-heading" className="type-h1">

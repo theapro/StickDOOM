@@ -7,7 +7,9 @@ import type { PackKind, Sticker, StickerPack } from "./types";
 const seen = new Set<string>();
 for (const pack of allPacks) {
   if (seen.has(pack.slug)) {
-    throw new Error(`[packs] duplicate slug "${pack.slug}" in src/data/packs.ts`);
+    throw new Error(
+      `[packs] duplicate slug "${pack.slug}" in src/data/packs.ts`,
+    );
   }
   seen.add(pack.slug);
 }
@@ -17,9 +19,26 @@ const packs = allPacks.filter((pack) => !pack.hidden);
 const codes = new Set<string>();
 for (const pack of packs) {
   if (codes.has(pack.code)) {
-    throw new Error(`[packs] duplicate code "${pack.code}" in src/data/packs.ts`);
+    throw new Error(
+      `[packs] duplicate code "${pack.code}" in src/data/packs.ts`,
+    );
   }
   codes.add(pack.code);
+}
+
+export type CatalogTab = "stickers" | "posters";
+
+/** Posters have their own catalog. Stickers and photocards share the stickers catalog. */
+export function catalogTab(kind: PackKind): CatalogTab {
+  return kind === "posters" ? "posters" : "stickers";
+}
+
+export function explorePath(kind: PackKind) {
+  return `/explore/${catalogTab(kind)}`;
+}
+
+export function getPacksForTab(tab: CatalogTab): StickerPack[] {
+  return packs.filter((pack) => catalogTab(pack.kind) === tab);
 }
 
 export function getAllPacks(): StickerPack[] {
@@ -30,30 +49,48 @@ export function getPackBySlug(slug: string): StickerPack | undefined {
   return packs.find((pack) => pack.slug === slug);
 }
 
-/** Every pack, featured ones first, in catalog order within each group. */
+/** Sticker and photocard packs for the homepage, featured ones first. Posters live under /explore/posters. */
 export function getHomePacks(limit = 8): StickerPack[] {
-  return [...packs.filter((pack) => pack.featured), ...packs.filter((pack) => !pack.featured)].slice(0, limit);
+  const listed = getPacksForTab("stickers");
+  return [
+    ...listed.filter((pack) => pack.featured),
+    ...listed.filter((pack) => !pack.featured),
+  ].slice(0, limit);
 }
 
-export function getCategories(locale: Locale): string[] {
-  return Array.from(new Set(packs.map((pack) => pack.category[locale]))).sort((a, b) => a.localeCompare(b, locale));
+export function getCategories(locale: Locale, source: StickerPack[] = packs): string[] {
+  return Array.from(new Set(source.map((pack) => pack.category[locale]))).sort((a, b) =>
+    a.localeCompare(b, locale),
+  );
 }
 
 export function getOtherPacks(slug: string, limit = 4): StickerPack[] {
-  return packs.filter((pack) => pack.slug !== slug).slice(0, limit);
+  const current = packs.find((pack) => pack.slug === slug);
+  if (!current) return [];
+  const sameTab = packs.filter(
+    (pack) => pack.slug !== slug && catalogTab(pack.kind) === catalogTab(current.kind),
+  );
+  const sameCategory = sameTab.filter((pack) => pack.category.en === current.category.en);
+  const rest = sameTab.filter((pack) => pack.category.en !== current.category.en);
+  return [...sameCategory, ...rest].slice(0, limit);
 }
 
 export function getItemCount(kind: PackKind): number {
-  return packs.reduce((sum, pack) => sum + (pack.kind === kind ? pack.itemCount : 0), 0);
+  return packs.reduce(
+    (sum, pack) => sum + (pack.kind === kind ? pack.itemCount : 0),
+    0,
+  );
 }
 
 /** "4 packs · 76 stickers · 3 photocards", skipping kinds the catalog doesn't have. */
-export function getCatalogSummary(locale: Locale, t: Dictionary): string {
+export function getCatalogSummary(locale: Locale, t: Dictionary, source: StickerPack[] = packs): string {
+  const postersOnly = source.length > 0 && source.every((pack) => pack.kind === "posters");
+  if (postersOnly) return count(locale, source.length, t.kinds.posters.count);
   const kinds = (Object.keys(t.kinds) as PackKind[])
-    .map((kind) => [kind, getItemCount(kind)] as const)
+    .map((kind) => [kind, source.reduce((sum, pack) => sum + (pack.kind === kind ? pack.itemCount : 0), 0)] as const)
     .filter(([, n]) => n > 0)
     .map(([kind, n]) => count(locale, n, t.kinds[kind].count));
-  return [count(locale, packs.length, t.common.packs), ...kinds].join(" · ");
+  return [count(locale, source.length, t.common.packs), ...kinds].join(" · ");
 }
 
 export interface HeroSticker extends Sticker {
@@ -63,7 +100,9 @@ export interface HeroSticker extends Sticker {
 
 /** Stickers for the homepage hero, taken round-robin across all sticker packs so every collection appears. */
 export function getHeroStickers(limit = 18): HeroSticker[] {
-  const sources = getHomePacks(Infinity).filter((pack) => pack.kind === "stickers");
+  const sources = getHomePacks(Infinity).filter(
+    (pack) => pack.kind === "stickers",
+  );
   const result: HeroSticker[] = [];
   for (let round = 0; result.length < limit; round++) {
     let added = false;
@@ -79,7 +118,11 @@ export function getHeroStickers(limit = 18): HeroSticker[] {
 }
 
 /** "3,5 × 3,5 sm", with the locale's decimal separator. */
-export function formatSize(size: StickerPack["size"], locale: Locale, unit: string): string | null {
+export function formatSize(
+  size: StickerPack["size"],
+  locale: Locale,
+  unit: string,
+): string | null {
   if (!size) return null;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   return `${number.format(size.width)}\u00a0×\u00a0${number.format(size.height)}\u00a0${unit}`;

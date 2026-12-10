@@ -12,7 +12,7 @@ import { SectionHead } from "@/components/ui/section-head";
 import { siteConfig } from "@/config/site";
 import { count, format } from "@/i18n/format";
 import { getI18n, languageAlternates } from "@/i18n/server";
-import { formatSize, getAllPacks, getOtherPacks, getPackBySlug } from "@/lib/catalog";
+import { explorePath, formatSize, getAllPacks, getOtherPacks, getPackBySlug } from "@/lib/catalog";
 
 type Props = PageProps<"/[lang]/pack/[slug]">;
 
@@ -58,6 +58,8 @@ async function PackDetail({ params }: Pick<Props, "params">) {
   const marketplace = siteConfig.marketplace;
 
   const others = getOtherPacks(pack.slug);
+  const catalogHref = explorePath(pack.kind);
+  const poster = pack.kind === "posters";
   const facts = [
     { label: t.pack.code, value: pack.code },
     { label: kind.label, value: String(pack.itemCount) },
@@ -68,12 +70,12 @@ async function PackDetail({ params }: Pick<Props, "params">) {
   ];
 
   return (
-    <div className="shell pb-24 pt-6 md:pb-32 md:pt-10">
-      <nav aria-label={t.pack.breadcrumb}>
+    <div className="shell pb-24 pt-6 md:pb-32 md:pt-10 max-sm:pt-4">
+      <nav aria-label={t.pack.breadcrumb} className={poster ? "max-sm:order-none" : undefined}>
         <ol className="label flex items-center gap-2 text-muted">
           <li>
-            <Link href={href("/explore")} className="hover:text-ink">
-              {t.pack.explore}
+            <Link href={href(catalogHref)} className="hover:text-ink">
+              {poster ? t.explore.tabs.posters : t.explore.tabs.stickers}
             </Link>
           </li>
           <li aria-hidden>/</li>
@@ -83,27 +85,36 @@ async function PackDetail({ params }: Pick<Props, "params">) {
         </ol>
       </nav>
 
-      {/* Below lg the aside dissolves (`contents`) so the stickers sit between the title and the details. */}
-      <div className="mt-6 grid gap-8 md:mt-8 lg:grid-cols-12 lg:gap-14">
-        <aside className="contents lg:order-2 lg:col-span-5 lg:block">
+      {/* Below lg the aside dissolves (`contents`) so the product sits between the title and the details.
+          Posters lead with the print on a phone, then the title and the buy action. */}
+      <div className={`mt-6 grid gap-8 md:mt-8 lg:grid-cols-12 lg:gap-14 ${poster ? "max-sm:mt-4 max-sm:gap-5" : ""}`}>
+        <aside className={`contents lg:order-2 lg:block ${poster ? "lg:col-span-4" : "lg:col-span-5"}`}>
           <div className="contents lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:block">
-            <div className="order-1">
+            <div className={`order-1 ${poster ? "max-sm:order-2" : ""}`}>
               <p className="label flex items-center gap-2.5 text-muted">
                 <span aria-hidden className="size-1.5 bg-accent" />
                 {pack.code} — {pack.category[locale]}
               </p>
-              <h1 className="type-h1 mt-4 text-[clamp(2.125rem,6.2vw,6rem)] md:mt-5">{pack.name}</h1>
+              <h1
+                className={`type-h1 mt-4 text-[clamp(2.125rem,6.2vw,6rem)] md:mt-5 ${poster ? "max-sm:mt-1 max-sm:text-[clamp(2.25rem,11vw,3.25rem)]" : ""}`}
+              >
+                {pack.name}
+              </h1>
             </div>
 
-            <div className="order-3">
-              <p className="type-lead max-w-md text-muted lg:mt-6">{pack.description[locale]}</p>
+            <div className={`order-3 flex flex-col ${poster ? "max-sm:order-3" : ""}`}>
+              <p className={`type-lead max-w-md text-muted lg:mt-6 ${poster ? "max-sm:order-3 max-sm:mt-5" : ""}`}>
+                {pack.description[locale]}
+              </p>
 
-              <div className="mt-8 flex items-baseline justify-between border-y border-line py-5">
+              <div
+                className={`mt-8 flex items-baseline justify-between border-y border-line py-5 ${poster ? "max-sm:order-1 max-sm:mt-4 max-sm:py-4" : ""}`}
+              >
                 <span className="label text-muted">{t.pack.price}</span>
                 <Price pack={pack} amountClassName="text-2xl" />
               </div>
 
-              <dl className="divide-y divide-line border-b border-line">
+              <dl className={`divide-y divide-line border-b border-line ${poster ? "max-sm:order-4" : ""}`}>
                 {facts.map((fact) => (
                   <div key={fact.label} className="flex justify-between gap-6 py-3">
                     <dt className="label text-muted">{fact.label}</dt>
@@ -122,29 +133,32 @@ async function PackDetail({ params }: Pick<Props, "params">) {
                 />
               )}
 
-              <div className="mt-8 grid gap-2">
+              <div className={`mt-8 grid gap-2 ${poster ? "max-sm:order-2 max-sm:mt-4" : ""}`}>
                 <BuyButton pack={pack} size="lg" label={format(t.pack.buyOn, { marketplace })} className="w-full" />
                 <Link
-                  href={href("/explore")}
+                  href={href(catalogHref)}
                   className={buttonClasses({ variant: "secondary", size: "lg", className: "w-full" })}
                 >
-                  {t.pack.back}
+                  {poster ? t.pack.backPosters : t.pack.back}
                 </Link>
               </div>
-              <p className="mt-5 text-sm leading-relaxed text-muted">
+              <p className={`mt-5 text-sm leading-relaxed text-muted ${poster ? "max-sm:order-5" : ""}`}>
                 {format(pack.uzumUrl ? t.pack.orderNote : t.pack.unlistedNote, { marketplace })}
               </p>
             </div>
           </div>
         </aside>
 
-        <section aria-label={format(kind.itemsIn, { name: pack.name })} className="order-2 lg:order-1 lg:col-span-7">
+        <section
+          aria-label={format(kind.itemsIn, { name: pack.name })}
+          className={`order-2 lg:order-1 ${poster ? "max-sm:order-1 lg:col-span-8" : "lg:col-span-7"}`}
+        >
           <StickerGallery stickers={pack.stickers} packName={pack.name} kind={pack.kind} material={material} />
         </section>
       </div>
 
       {others.length > 0 && (
-        <section aria-labelledby="more-heading" className="mt-24 md:mt-32">
+        <section aria-labelledby="more-heading" className="mt-16 md:mt-32">
           <SectionHead index="++" label={t.pack.more} />
           <h2 id="more-heading" className="type-h2 mt-10">
             {t.pack.keepCollecting}

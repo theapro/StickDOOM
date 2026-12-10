@@ -30,10 +30,9 @@ export function supportsWebGL() {
   }
 }
 
-/** Optimised image URL for a sticker texture, served through the Next.js image pipeline. */
-export function textureUrl(sticker: Sticker) {
-  return getImageProps({ src: sticker.src, alt: "", width: sticker.width, height: sticker.height, quality: 85 }).props
-    .src;
+/** Optimised image URL for a print texture, served through the Next.js image pipeline. */
+export function textureUrl(image: Pick<Sticker, "src" | "width" | "height">) {
+  return getImageProps({ src: image.src, alt: "", width: image.width, height: image.height, quality: 85 }).props.src;
 }
 
 export function toSceneSticker(sticker: Sticker, kind: PackKind = "stickers"): SceneSticker {
@@ -44,6 +43,8 @@ export function toSceneSticker(sticker: Sticker, kind: PackKind = "stickers"): S
     radius: sticker.radius,
     scale: sticker.scale,
     backing: kind === "stickers" ? "liner" : "plain",
+    backTextureUrl: sticker.back ? textureUrl(sticker.back) : undefined,
+    finish: kind === "posters" ? "matte" : "gloss",
   };
 }
 

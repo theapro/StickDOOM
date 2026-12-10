@@ -20,6 +20,12 @@ export interface InspectorSceneProps {
   sticker: SceneSticker;
   /** Box the largest sticker of the set fits in (see `stickerBounds`), so print sizes stay comparable. */
   bounds: { width: number; height: number };
+  /** Fraction of the stage the largest item may occupy. */
+  coverage: { width: number; height: number };
+  /** Resting yaw/pitch so posters read as a sheet in space, not a flat rectangle. */
+  restPose?: { yaw: number; pitch: number };
+  /** Softer contact shadow for matte paper. */
+  softShadow?: boolean;
   /** Neighbouring textures to warm up so browsing doesn't flash. */
   preload: string[];
   inputRef: RefObject<InspectorInput>;
@@ -36,10 +42,15 @@ const { damp, clamp } = THREE.MathUtils;
 function InspectedSticker({
   sticker,
   bounds,
+  coverage,
+  restPose = { yaw: 0, pitch: 0 },
   inputRef,
   reducedMotion,
   onReady,
-}: Pick<InspectorSceneProps, "sticker" | "bounds" | "inputRef" | "reducedMotion" | "onReady">) {
+}: Pick<
+  InspectorSceneProps,
+  "sticker" | "bounds" | "coverage" | "restPose" | "inputRef" | "reducedMotion" | "onReady"
+>) {
   const viewport = useThree((state) => state.viewport);
   const shared = useSharedResources(sticker);
   const texture = useStickerTexture(sticker.textureUrl);
@@ -49,8 +60,8 @@ function InspectedSticker({
   const edgeMeshRef = useRef<THREE.Mesh>(null);
   const bendRef = useRef<THREE.IUniform<number>>({ value: 0 });
   const stateRef = useRef({
-    yaw: 0,
-    pitch: 0,
+    yaw: restPose.yaw,
+    pitch: restPose.pitch,
     velocity: 0,
     target: null as number | null,
     pitchTarget: null as number | null,
@@ -64,7 +75,9 @@ function InspectedSticker({
     return () => cancelAnimationFrame(id);
   }, [onReady]);
 
-  const fit = sticker.scale * Math.min((viewport.height * 0.8) / bounds.height, (viewport.width * 0.72) / bounds.width);
+  const fit =
+    sticker.scale *
+    Math.min((viewport.height * coverage.height) / bounds.height, (viewport.width * coverage.width) / bounds.width);
 
   useFrame((_, delta) => {
     const node = groupRef.current;
@@ -85,8 +98,8 @@ function InspectedSticker({
     if (input.resets !== s.seenResets) {
       s.seenResets = input.resets;
       s.velocity = 0;
-      s.target = Math.round(s.yaw / TAU) * TAU;
-      s.pitchTarget = 0;
+      s.target = Math.round((s.yaw - restPose.yaw) / TAU) * TAU + restPose.yaw;
+      s.pitchTarget = restPose.pitch;
     }
 
     const dx = input.pendingX;
@@ -133,6 +146,8 @@ function InspectedSticker({
         backMeshRef={backMeshRef}
         edgeMeshRef={edgeMeshRef}
         initialOpacity={0}
+        backTextureUrl={sticker.backTextureUrl}
+        finish={sticker.finish}
       />
     </group>
   );
@@ -148,6 +163,9 @@ function Preloader({ urls }: { urls: string[] }) {
 export default function InspectorScene({
   sticker,
   bounds,
+  coverage,
+  restPose,
+  softShadow = false,
   preload,
   inputRef,
   reducedMotion,
@@ -161,7 +179,7 @@ export default function InspectorScene({
       frameloop={paused ? "never" : "always"}
       flat
       shadows="percentage"
-      camera={{ fov: 30, position: [0, 0, 8], near: 0.1, far: 40 }}
+      camera={{ fov: softShadow ? 28 : 30, position: [0, 0, softShadow ? 7.4 : 8], near: 0.1, far: 40 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
@@ -173,13 +191,15 @@ export default function InspectorScene({
       style={{ pointerEvents: "none" }}
       aria-hidden
     >
-      <SceneLights />
+      <SceneLights softShadow={softShadow} />
       <Preloader urls={preload} />
       <Suspense fallback={null}>
         <InspectedSticker
           key={sticker.id}
           sticker={sticker}
           bounds={bounds}
+          coverage={coverage}
+          restPose={restPose}
           inputRef={inputRef}
           reducedMotion={reducedMotion}
           onReady={onReady}

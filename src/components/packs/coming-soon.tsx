@@ -7,7 +7,7 @@ export async function ComingSoonTile({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "flex aspect-4/5 flex-col justify-between border border-dashed border-line-strong p-5 text-muted",
+        "flex aspect-4/5 flex-col justify-between border border-dashed border-line-strong p-4 text-muted sm:p-5",
         className,
       )}
     >

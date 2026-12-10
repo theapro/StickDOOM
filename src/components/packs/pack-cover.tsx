@@ -1,7 +1,7 @@
-import Image from "next/image";
 import type { StickerPack } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { stickerCorners } from "@/lib/sticker-layout";
+import { ProtectedImage } from "@/components/ui/protected-image";
 
 export const stickerShadow =
   "shadow-[0_1px_1px_rgba(17,17,17,0.08),0_10px_24px_-10px_rgba(17,17,17,0.35)]";
@@ -20,7 +20,7 @@ const fanPositions = [
 
 /**
  * Card cover. Uses `pack.coverImage` when configured, otherwise fans out
- * three real stickers from the pack.
+ * three real stickers from the pack. Single posters fill the frame edge-to-edge.
  */
 export function PackCoverFan({
   pack,
@@ -33,18 +33,56 @@ export function PackCoverFan({
 }) {
   if (pack.coverImage) {
     return (
-      <Image
-        src={pack.coverImage.src}
-        alt={pack.coverImage.alt}
-        fill
-        sizes={sizes}
-        loading={eager ? "eager" : "lazy"}
-        className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.03]"
-      />
+      <div className="absolute inset-0" aria-hidden>
+        <ProtectedImage
+          src={pack.coverImage.src}
+          alt={pack.coverImage.alt}
+          fill
+          sizes={sizes}
+          loading={eager ? "eager" : "lazy"}
+          frameClassName="absolute inset-0"
+          className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.03]"
+        />
+      </div>
     );
   }
 
   const stickers = pickCoverStickers(pack);
+  const poster = pack.kind === "posters";
+
+  if (stickers.length === 1) {
+    const sticker = stickers[0];
+    if (poster) {
+      return (
+        <div className="absolute inset-0" aria-hidden>
+          <ProtectedImage
+            src={sticker.src}
+            alt=""
+            fill
+            sizes={sizes}
+            loading={eager ? "eager" : "lazy"}
+            frameClassName="absolute inset-0"
+            className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.02]"
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="absolute inset-[8%]" aria-hidden>
+        <ProtectedImage
+          src={sticker.src}
+          alt=""
+          fill
+          sizes={sizes}
+          loading={eager ? "eager" : "lazy"}
+          frameClassName="absolute inset-0"
+          className={cn("object-contain", stickerShadow)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="absolute inset-0 grid place-items-center" aria-hidden>
       {stickers.map((sticker, index) => (
@@ -56,13 +94,14 @@ export function PackCoverFan({
           )}
           style={{ width: `${37 * sticker.scale}%` }}
         >
-          <Image
+          <ProtectedImage
             src={sticker.src}
             alt=""
             width={sticker.width}
             height={sticker.height}
             sizes={sizes}
             loading={eager ? "eager" : "lazy"}
+            frameClassName="block w-full"
             className={cn("h-auto w-full", stickerShadow)}
             style={stickerCorners(sticker)}
           />
@@ -99,14 +138,15 @@ export function PackSheet({
           key={sticker.id}
           className="transition-transform duration-500 ease-out-expo hover:-translate-y-1 hover:-rotate-2"
         >
-          <Image
+          <ProtectedImage
             src={sticker.src}
             alt={decorative ? "" : sticker.alt}
             width={sticker.width}
             height={sticker.height}
             sizes={sizes}
             loading={eager && index < columns * 2 ? "eager" : "lazy"}
-            className={cn("mx-auto h-auto", stickerShadow)}
+            frameClassName="mx-auto block"
+            className={cn("h-auto", stickerShadow)}
             style={{ width: `${sticker.scale * 100}%`, ...stickerCorners(sticker) }}
           />
         </li>

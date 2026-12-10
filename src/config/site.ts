@@ -16,6 +16,6 @@ export const siteConfig = {
 /** Paths are language-neutral; components prefix them with the current language. */
 export const navLinks = [
   { href: "/", key: "home" },
-  { href: "/explore", key: "explore" },
+  { href: "/explore/stickers", key: "explore" },
   { href: "/#about", key: "about" },
 ] as const;

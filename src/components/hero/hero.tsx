@@ -2,13 +2,13 @@ import { ButtonLink } from "@/components/ui/button";
 import { dictionaries } from "@/i18n/dictionaries";
 import { count } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
-import { getAllPacks, getHeroStickers, getItemCount } from "@/lib/catalog";
+import { getHeroStickers, getItemCount, getPacksForTab } from "@/lib/catalog";
 import { HeroStage } from "./hero-stage";
 
 export async function Hero() {
   const { locale, t, href } = await getI18n();
   const stickers = getHeroStickers();
-  const packCount = getAllPacks().length;
+  const packCount = getPacksForTab("stickers").length;
   const stickerCount = getItemCount("stickers");
 
   return (
@@ -31,10 +31,10 @@ export async function Hero() {
               <span className="text-accent">.</span>
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-9 sm:gap-x-7 sm:gap-y-4">
-              <ButtonLink href={href("/explore")} size="sm" arrow className="sm:h-14 sm:px-7 sm:text-[0.9375rem]">
+              <ButtonLink href={href("/explore/stickers")} size="sm" arrow className="sm:h-14 sm:px-7 sm:text-[0.9375rem]">
                 {t.hero.explore}
               </ButtonLink>
-              <ButtonLink href={href("/explore")} variant="quiet" className="label! sm:text-[0.75rem]!">
+              <ButtonLink href={href("/explore/stickers")} variant="quiet" className="label! sm:text-[0.75rem]!">
                 {t.hero.seeAll}
               </ButtonLink>
             </div>

@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { SectionHead } from "@/components/ui/section-head";
 import { format } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
-import { getAllPacks, getCatalogSummary, getHomePacks } from "@/lib/catalog";
+import { getCatalogSummary, getHomePacks, getPacksForTab } from "@/lib/catalog";
 
 /** With fewer than this many packs, each one gets the wide spotlight layout instead of a card. */
 const GRID_THRESHOLD = 3;
@@ -13,7 +13,8 @@ const GRID_THRESHOLD = 3;
 export async function FeaturedPacks() {
   const { locale, t, href } = await getI18n();
   const packs = getHomePacks(8);
-  const total = getAllPacks().length;
+  const stickerPacks = getPacksForTab("stickers");
+  const total = stickerPacks.length;
   const useGrid = packs.length >= GRID_THRESHOLD;
 
   return (
@@ -21,7 +22,7 @@ export async function FeaturedPacks() {
       <SectionHead
         index="01"
         label={t.home.collection}
-        meta={getCatalogSummary(locale, t)}
+        meta={getCatalogSummary(locale, t, stickerPacks)}
       />
 
       <div className="mt-10 grid gap-6 md:mt-14 lg:grid-cols-12 lg:items-end">
@@ -61,7 +62,7 @@ export async function FeaturedPacks() {
         )}
         {total > packs.length && (
           <div className="mt-12 flex justify-center">
-            <ButtonLink href={href("/explore")} variant="secondary" size="lg" arrow>
+            <ButtonLink href={href("/explore/stickers")} variant="secondary" size="lg" arrow>
               {format(t.home.viewAll, { count: total })}
             </ButtonLink>
           </div>

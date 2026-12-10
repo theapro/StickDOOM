@@ -50,7 +50,10 @@ export function SiteHeader() {
   const isActive = (path: string) => {
     if (path.includes("#")) return false;
     const target = href(path);
-    return path === "/" ? pathname === target : pathname.startsWith(target);
+    if (path === "/") return pathname === target;
+    // Both catalog tabs belong to Explore.
+    if (path.startsWith("/explore")) return pathname.startsWith(href("/explore"));
+    return pathname.startsWith(target);
   };
 
   return (
@@ -101,7 +104,7 @@ export function SiteHeader() {
 
         <div className="flex items-center justify-self-end gap-2">
           <LanguageSwitcher className="-mr-1 sm:mr-1" onSelect={() => setOpen(false)} />
-          <ButtonLink href={href("/explore")} size="sm" arrow className="max-lg:hidden">
+          <ButtonLink href={href("/explore/stickers")} size="sm" arrow className="max-lg:hidden">
             {t.nav.shop}
           </ButtonLink>
           <button
@@ -146,7 +149,7 @@ export function SiteHeader() {
               </ul>
             </nav>
             <div className="shell flex flex-col gap-5 pb-8 pt-10">
-              <ButtonLink href={href("/explore")} size="lg" arrow onClick={() => setOpen(false)} className="w-full">
+              <ButtonLink href={href("/explore/stickers")} size="lg" arrow onClick={() => setOpen(false)} className="w-full">
                 {t.nav.shop}
               </ButtonLink>
               <p className="label text-muted">

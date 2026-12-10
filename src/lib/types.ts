@@ -2,8 +2,8 @@ import type { Localized } from "@/i18n/config";
 
 export type Currency = "UZS";
 
-/** What a pack contains. Photocards are printed cards, not stickers: no adhesive backing. */
-export type PackKind = "stickers" | "photocards";
+/** What a pack contains. Photocards and posters are prints, not stickers: no adhesive backing. */
+export type PackKind = "stickers" | "photocards" | "posters";
 
 export interface ImageAsset {
   src: string;
@@ -21,6 +21,8 @@ export interface Sticker extends ImageAsset {
   scale: number;
   /** Die-cut corner radius as a fraction of the sticker width (0 = square-cut corners). */
   radius: number;
+  /** Printed reverse, when the item has its own back design. Otherwise the 3D view uses a plain back. */
+  back: ImageAsset | null;
 }
 
 export interface PackSpec {

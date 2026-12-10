@@ -12,6 +12,9 @@ import {
   type StickerGeometry,
 } from "./sticker-geometry";
 
+/** Glossy laminate for stickers. Matte uncoated paper for posters. */
+export type PrintFinish = "gloss" | "matte";
+
 export interface SceneSticker {
   id: string;
   textureUrl: string;
@@ -22,6 +25,9 @@ export interface SceneSticker {
   scale: number;
   /** "liner" for stickers (branded release liner), "plain" for cards with an unprinted back. */
   backing: BackingStyle;
+  /** Printed reverse. When set, the flip shows this image instead of the generated backing. */
+  backTextureUrl?: string;
+  finish?: PrintFinish;
 }
 
 type Shape = Pick<SceneSticker, "aspect" | "radius" | "backing">;
@@ -96,7 +102,36 @@ export function useStickerTexture(url: string) {
   return texture;
 }
 
-/** The physical sticker: glossy printed face, branded backing and paper edge, all sharing one flex. */
+/** Printed reverse of a poster: the real back artwork, bent with the same paper flex as the face. */
+function PrintedBack({
+  url,
+  geometry,
+  meshRef,
+  visible,
+  matte,
+  onBeforeCompile,
+}: {
+  url: string;
+  geometry: StickerGeometry["back"];
+  meshRef?: RefObject<THREE.Mesh | null>;
+  visible: boolean;
+  matte: boolean;
+  onBeforeCompile: (shader: THREE.WebGLProgramParametersWithUniforms) => void;
+}) {
+  const texture = useStickerTexture(url);
+  return (
+    <mesh ref={meshRef} geometry={geometry} visible={visible}>
+      <meshStandardMaterial
+        map={texture}
+        roughness={matte ? 0.94 : 0.72}
+        envMapIntensity={matte ? 0.12 : 1}
+        onBeforeCompile={onBeforeCompile}
+      />
+    </mesh>
+  );
+}
+
+/** The physical print: laminated stickers, or matte uncoated paper for posters. */
 export function StickerBody({
   texture,
   shared,
@@ -105,6 +140,8 @@ export function StickerBody({
   backMeshRef,
   edgeMeshRef,
   initialOpacity = 1,
+  backTextureUrl,
+  finish = "gloss",
 }: {
   texture: THREE.Texture;
   shared: SharedResources;
@@ -113,35 +150,64 @@ export function StickerBody({
   backMeshRef?: RefObject<THREE.Mesh | null>;
   edgeMeshRef?: RefObject<THREE.Mesh | null>;
   initialOpacity?: number;
+  backTextureUrl?: string;
+  finish?: PrintFinish;
 }) {
   const onBeforeCompile = useCallback(
     (shader: THREE.WebGLProgramParametersWithUniforms) => applyPaperBend(shader, bendRef.current),
     [bendRef],
   );
   const solid = initialOpacity === 1;
+  const matte = finish === "matte";
 
   return (
     <>
       <mesh geometry={shared.geometry.front} castShadow receiveShadow>
-        {/* Matte print under a glossy laminate: no base specular keeps the ink colours true,
-            the sharp clearcoat only glints when the sticker tilts toward a light. */}
+        {/* Stickers: matte ink under a glossy laminate, so the clearcoat only glints when tilted.
+            Posters: uncoated 300gsm paper, diffuse with a soft fibre sheen and no laminate. */}
         <meshPhysicalMaterial
           ref={frontMaterialRef}
           map={texture}
-          roughness={0.6}
-          specularIntensity={0}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
+          roughness={matte ? 0.94 : 0.6}
+          metalness={0}
+          specularIntensity={matte ? 0.04 : 0}
+          clearcoat={matte ? 0 : 1}
+          clearcoatRoughness={matte ? 1 : 0.08}
+          sheen={matte ? 0.4 : 0}
+          sheenRoughness={matte ? 0.8 : 1}
+          sheenColor={matte ? "#f3f0e8" : "#000000"}
+          envMapIntensity={matte ? 0.12 : 1}
           transparent
           opacity={initialOpacity}
           onBeforeCompile={onBeforeCompile}
         />
       </mesh>
-      <mesh ref={backMeshRef} geometry={shared.geometry.back} visible={solid}>
-        <meshStandardMaterial map={shared.backing} roughness={0.85} onBeforeCompile={onBeforeCompile} />
-      </mesh>
+      {backTextureUrl ? (
+        <PrintedBack
+          url={backTextureUrl}
+          geometry={shared.geometry.back}
+          meshRef={backMeshRef}
+          visible={solid}
+          matte={matte}
+          onBeforeCompile={onBeforeCompile}
+        />
+      ) : (
+        <mesh ref={backMeshRef} geometry={shared.geometry.back} visible={solid}>
+          <meshStandardMaterial
+            map={shared.backing}
+            roughness={matte ? 0.94 : 0.85}
+            envMapIntensity={matte ? 0.12 : 1}
+            onBeforeCompile={onBeforeCompile}
+          />
+        </mesh>
+      )}
       <mesh ref={edgeMeshRef} geometry={shared.geometry.edge} visible={solid}>
-        <meshStandardMaterial color="#f3f2ee" roughness={0.55} onBeforeCompile={onBeforeCompile} />
+        <meshStandardMaterial
+          color={matte ? "#eceae4" : "#f3f2ee"}
+          roughness={matte ? 0.92 : 0.55}
+          envMapIntensity={matte ? 0.1 : 1}
+          onBeforeCompile={onBeforeCompile}
+        />
       </mesh>
     </>
   );
