@@ -22,7 +22,7 @@ export async function PackCard({
   const href = localize(`/pack/${pack.slug}`);
   const poster = pack.kind === "posters";
   return (
-    <article className="group/card flex flex-col">
+    <article className="group/card flex h-full flex-col">
       <Link
         href={href}
         prefetch
@@ -62,7 +62,7 @@ export async function PackCard({
 
       <div className="flex flex-1 flex-col border-b border-line pb-4 pt-4 sm:pb-5 sm:pt-5">
         <div className="flex items-baseline justify-between gap-3 sm:gap-4">
-          <h3 className="font-display text-lg font-bold tracking-[-0.03em] sm:text-xl">
+          <h3 className="min-w-0 font-display text-lg font-bold tracking-[-0.03em] sm:text-xl">
             <Link href={href} className="hover:underline hover:underline-offset-4">
               {pack.name}
             </Link>
@@ -73,13 +73,14 @@ export async function PackCard({
           {count(locale, pack.itemCount, t.kinds[pack.kind].count)}
           {pack.material && ` · ${pack.material[locale]}`}
         </p>
-        <p className="mt-2.5 line-clamp-2 hidden text-[0.9375rem] leading-relaxed text-muted sm:mt-3 sm:block">
+        {/* Reserve exactly two lines so every card's buttons start at the same height. */}
+        <p className="mt-2.5 line-clamp-2 hidden min-h-[calc(2*1.625*0.9375rem)] text-[0.9375rem] leading-relaxed text-muted sm:mt-3 sm:block">
           {pack.description[locale]}
         </p>
         <div className="mt-auto flex gap-2 pt-4 sm:pt-5">
           <Link
             href={href}
-            className={cn(buttonClasses({ variant: "secondary", size: "sm" }), "flex-1")}
+            className={cn(buttonClasses({ variant: "secondary", size: "sm" }), "min-w-0 flex-1")}
           >
             {t.pack.details}
           </Link>
@@ -87,7 +88,7 @@ export async function PackCard({
             pack={pack}
             size="sm"
             unavailableLabel={t.pack.soonOnUzum}
-            className="flex-1"
+            className="min-w-0 flex-1"
           />
         </div>
       </div>

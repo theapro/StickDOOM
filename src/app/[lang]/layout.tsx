@@ -74,8 +74,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const { locale, t } = await getI18n();
   const fonts = [display, displayCyrillic, sans, mono, monoCyrillic].map((font) => font.variable).join(" ");
   return (
-    <html lang={locale} data-scroll-behavior="smooth" className={`${fonts} antialiased`}>
-      <body className="flex min-h-svh flex-col">
+    // Browser extensions (Grammarly, translators, dark-mode tools) inject attributes into <html>/<body>
+    // before React hydrates; suppressing the warning only covers these two elements' own attributes.
+    <html lang={locale} data-scroll-behavior="smooth" className={`${fonts} antialiased`} suppressHydrationWarning>
+      <body className="flex min-h-svh flex-col" suppressHydrationWarning>
         <I18nProvider locale={locale} dictionary={t}>
           <a
             href="#main"
