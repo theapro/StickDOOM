@@ -1,9 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardList, Calculator, ScanSearch, LayoutGrid, Printer, Scissors } from "lucide-react";
+import { ArrowRight, ClipboardList, Calculator, Frame, ScanSearch, LayoutGrid, Printer, Scissors } from "lucide-react";
 import { StudioShell } from "@/components/studio/studio-shell";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 const tools = [
+  {
+    key: "posterBack" as const,
+    href: "/studio/poster-back",
+    icon: Frame,
+  },
   {
     key: "printSheet" as const,
     href: "/studio/print-sheet",
